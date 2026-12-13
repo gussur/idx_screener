@@ -1,0 +1,5 @@
+# Saham yang TIDAK ikut discreen (misalnya sedang disuspend BEI,
+# masuk papan pemantauan khusus, atau sekadar tidak mau dipantau).
+# Satu kode per baris, tanpa .JK. Baris diawali # diabaikan.
+# Contoh:
+# ABCD   # disuspend sejak 01/12
