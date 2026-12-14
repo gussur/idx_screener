@@ -1,0 +1,64 @@
+name: Radar Saham Harian
+
+on:
+  schedule:
+    # 10:41 UTC = 17:41 WIB, Senin–Jumat (setelah bursa tutup)
+    - cron: "41 10 * * 1-5"
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: "Jangan kirim ke Telegram & jangan simpan hasil"
+        type: boolean
+        default: false
+      force_run:
+        description: "Jalankan walau hari ini bukan hari bursa"
+        type: boolean
+        default: false
+  # Uji otomatis (selalu dry run) saat radar diubah di branch pengembangan
+  push:
+    branches: ["claude/**"]
+    paths: ["radar.py", ".github/workflows/radar.yml"]
+
+concurrency:
+  group: radar-saham
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+
+    steps:
+      - name: Checkout repo
+        uses: actions/checkout@v4
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+          cache: pip
+
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+
+      - name: Run Radar
+        env:
+          TELEGRAM_TOKEN: ${{ secrets.TELEGRAM_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          EXCLUDE_STOCKS: ${{ vars.EXCLUDE_STOCKS }}
+          DRY_RUN: ${{ github.event_name == 'push' || inputs.dry_run }}
+          FORCE_RUN: ${{ github.event_name == 'push' || inputs.force_run }}
+        run: python radar.py
+
+      - name: Simpan pilihan & akurasi ke repo
+        if: github.event_name != 'push' && inputs.dry_run != true
+        run: |
+          git config user.name "radar-bot"
+          git config user.email "radar-bot@users.noreply.github.com"
+          git add data/ || exit 0
+          git diff --cached --quiet && exit 0
+          git commit -m "Radar: pilihan & akurasi $(TZ=Asia/Jakarta date +%F)"
+          git push
