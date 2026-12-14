@@ -414,7 +414,7 @@ def build_message(priority, regular, now, stats):
     msg += f"Sinyal: {total} saham"
     msg += "  🔥 Jam terbaik\n" if now.hour == 14 else "\n"
     msg += (f"Discreen {stats['screened']} | aktif {stats['active']} | "
-            f"dibuang suspend/basi {stats['inactive']}\n\n")
+            f"tidak aktif/suspend {stats['inactive']}\n\n")
 
     if priority:
         msg += "⭐ PRIORITY\n" + "─" * 24 + "\n"
