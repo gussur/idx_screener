@@ -472,7 +472,7 @@ def main():
     intraday = download(stocks, INTERVAL, PERIOD)
     print(f"Data 15m didapat: {len(intraday)} saham")
 
-    inactive, signals = {}, {}
+    inactive, signals, near = {}, {}, []
     for stock, df in intraday.items():
         try:
             ok, reason, df = check_intraday_active(to_wib(df), now)
@@ -482,10 +482,22 @@ def main():
             sig = detect_signal(df)
             if sig:
                 signals[stock] = sig
+            elif len(df) > MA_WINDOW + 1:
+                vm = df["Volume"].iloc[-MA_WINDOW - 1:-1].mean()
+                ma = df["Close"].iloc[-MA_WINDOW:].mean()
+                if vm > 0:
+                    near.append((float(df["Volume"].iloc[-1] / vm), stock,
+                                 float(df["Close"].iloc[-1] / ma - 1) * 100,
+                                 float(calc_rsi(df["Close"]).iloc[-1])))
         except Exception as e:
             print(f"Error {stock}: {e}")
     active_n = len(intraday) - len(inactive)
     print(f"Aktif: {active_n} | dibuang (suspend/basi/jarang transaksi): {len(inactive)}")
+    for s, r in sorted(inactive.items()):
+        print(f"  [TIDAK AKTIF] {s}: {r}")
+    print("Volume tertinggi tanpa sinyal (rasio vol, jarak MA20, RSI):")
+    for vr, s, gap, r in sorted(near, reverse=True)[:8]:
+        print(f"  {s:8s} vol x{vr:.1f}  MA20 {gap:+.1f}%  RSI {r:.0f}")
     print(f"Sinyal 15m awal: {len(signals)} saham")
 
     # Cek harian hanya untuk saham bersinyal
