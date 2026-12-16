@@ -2,8 +2,12 @@ name: Radar Saham Harian
 
 on:
   schedule:
-    # 10:41 UTC = 17:41 WIB, Senin–Jumat (setelah bursa tutup)
+    # 17:41, 18:41, 20:11 WIB, Senin–Jumat. Jadwal GitHub kadang molor atau
+    # terlewat, jadi dijalankan beberapa kali; radar.py hanya mengirim sekali
+    # per hari bursa dan hanya setelah bursa tutup.
     - cron: "41 10 * * 1-5"
+    - cron: "41 11 * * 1-5"
+    - cron: "11 13 * * 1-5"
   workflow_dispatch:
     inputs:
       dry_run:

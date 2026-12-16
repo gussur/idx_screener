@@ -33,7 +33,8 @@ MAX_ZERO_VOL_DAYS  = 1              # maks hari tanpa transaksi dlm 20 hari
 MAX_CANDIDATES_TV  = 300            # kandidat dari TradingView yang dicek Yahoo
 TOP_SAVE           = 20
 TOP_SEND           = 10
-HIT_TARGET_PCT     = 2.0            # "kena" bila high besok >= close sinyal +2%
+HIT_TARGET_PCT     = 2.0
+READY_AFTER        = (16, 30)       # data harian dianggap final setelah jam ini (WIB)            # "kena" bila high besok >= close sinyal +2%
 
 DATA_DIR     = os.path.join(HERE, "data")
 PICKS_DIR    = os.path.join(DATA_DIR, "picks")
@@ -330,9 +331,16 @@ def main():
         print("Tidak ada data harian.")
         return 1
     print(f"Sesi bursa terakhir: {sess} | data harian {len(data)} saham")
-    if sess != now.date() and not FORCE_RUN:
-        print(f"Hari ini ({now:%d/%m}) bukan hari bursa / data belum ada. Skip.")
-        return 0
+    if not FORCE_RUN:
+        if sess != now.date():
+            print(f"Hari ini ({now:%d/%m}) bukan hari bursa / data belum ada. Skip.")
+            return 0
+        if (now.hour, now.minute) < READY_AFTER:
+            print(f"{now:%H:%M} WIB: bursa belum tutup, data belum final. Skip.")
+            return 0
+        if os.path.exists(os.path.join(PICKS_DIR, f"{sess}.csv")):
+            print(f"Radar {sess} sudah dikirim sebelumnya. Skip.")
+            return 0
 
     picks, reasons = [], {}
     for code in cand:
